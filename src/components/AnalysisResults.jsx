@@ -1,53 +1,40 @@
 import React, { useState, useEffect } from 'react';
-import {
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-} from 'lucide-react';
+import { ShieldAlert, ShieldCheck, AlertTriangle, Check, CheckCircle2 } from 'lucide-react';
 import { cleanDisplayText } from '../utils/sanitizeDisplayText.js';
+import AccordionItem from './AccordionItem.jsx';
 
 function getRiskStyle(level = '') {
   const lower = level.toLowerCase();
   if (lower.includes('high')) {
     return {
       barClass: 'bg-red-500',
-      borderClass: 'border-red-500/40',
-      accentRule: 'from-transparent via-red-500/60 to-transparent',
       icon: ShieldAlert,
       iconColor: 'text-red-400',
-      verdictColor: 'text-red-300',
     };
   }
   if (lower.includes('suspicious')) {
     return {
       barClass: 'bg-amber-500',
-      borderClass: 'border-amber-500/40',
-      accentRule: 'from-transparent via-amber-500/60 to-transparent',
       icon: AlertTriangle,
       iconColor: 'text-amber-400',
-      verdictColor: 'text-amber-300',
     };
   }
   return {
     barClass: 'bg-emerald-500',
-    borderClass: 'border-emerald-500/40',
-    accentRule: 'from-transparent via-emerald-500/60 to-transparent',
     icon: ShieldCheck,
     iconColor: 'text-emerald-400',
-    verdictColor: 'text-emerald-300',
   };
 }
 
 export default function AnalysisResults({ resultPayload, headingRef }) {
-  const [showPhrases, setShowPhrases] = useState(true);
-  const [showReasoning, setShowReasoning] = useState(false);
+  const [openAccordions, setOpenAccordions] = useState({
+    evidence: true,
+    inference: false,
+    limitations: false,
+  });
 
   useEffect(() => {
-    setShowPhrases(true);
-    setShowReasoning(false);
+    setOpenAccordions({ evidence: true, inference: false, limitations: false });
   }, [resultPayload]);
 
   if (!resultPayload?.analysis) return null;
@@ -59,8 +46,9 @@ export default function AnalysisResults({ resultPayload, headingRef }) {
   const RiskIcon = riskStyle.icon;
 
   const score = Math.min(100, Math.max(0, Number(analysis.indicative_risk_score) || 0));
+  const riskHeading = cleanDisplayText(analysis.risk_level);
+  const scamCategory = cleanDisplayText(analysis.scam_category);
   const summaryText = cleanDisplayText(analysis.summary);
-  const scamCategoryText = cleanDisplayText(analysis.scam_category);
   const warningSigns = Array.isArray(analysis.detected_warning_signs)
     ? analysis.detected_warning_signs.map((s) => cleanDisplayText(s)).filter(Boolean)
     : [];
@@ -71,262 +59,207 @@ export default function AnalysisResults({ resultPayload, headingRef }) {
     ? analysis.recommended_actions.map((a) => cleanDisplayText(a)).filter(Boolean)
     : [];
 
+  const toggleAccordion = (key) => {
+    setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
   return (
     <section
       aria-live="polite"
       aria-labelledby="analysis-result-heading"
-      className={`relative rounded-2xl border ${riskStyle.borderClass} bg-[#0E1422] overflow-hidden animate-pc-fade-up`}
+      className="animate-view-enter mt-10 border-t border-slate-800 pt-8"
     >
-      {/* Top hairline signal bar */}
-      <div
-        aria-hidden="true"
-        className={`h-px w-full bg-gradient-to-r ${riskStyle.accentRule}`}
-      />
+      {/* Prominent Demonstration Banner when user opted in */}
+      {isDemo && (
+        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200 space-y-1">
+          <p className="font-semibold uppercase tracking-wide text-amber-300 text-xs">
+            Demonstration Mode — Not Live AI Analysis
+          </p>
+          <p className="text-amber-100/90 text-xs sm:text-sm">
+            You opted in to view a sample output because the backend was unreachable. Do not rely on
+            this sample for a real safety decision.
+          </p>
+        </div>
+      )}
 
-      <div className="p-5 sm:p-8 space-y-8">
-        {/* Prominent Demonstration Banner when user opted in */}
-        {isDemo && (
-          <div className="rounded-xl bg-amber-500/10 border border-amber-500/40 p-4 text-sm text-amber-200 space-y-1">
-            <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
-              Demonstration Mode — Not Live AI Analysis
-            </p>
-            <p className="text-amber-100/90">
-              You opted in to preview a sample report while the backend was unreachable. Do not
-              rely on this preview for a real safety decision.
-            </p>
-          </div>
+      {/* Honest Mode & Category Telemetry */}
+      <p className="text-xs text-slate-400 break-words">
+        {isLiveAi ? (
+          <>
+            Live AI Analysis{meta?.model ? ` (${cleanDisplayText(meta.model)})` : ''} ·{' '}
+          </>
+        ) : (
+          <>Sample Demonstration (Not Live AI) · </>
         )}
+        <span className="text-slate-200">{scamCategory}</span>
+      </p>
 
-        {/* Dossier Top Telemetry + Verdict */}
-        <div className="space-y-5 border-b border-slate-800/80 pb-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className="text-slate-400 uppercase tracking-wider">
-              PAUSECHECK Security Report
-            </span>
-            {isLiveAi ? (
-              <span className="text-slate-300">
-                Live AI Analysis{meta?.model ? ` · ${cleanDisplayText(meta.model)}` : ''}
-              </span>
-            ) : (
-              <span className="text-amber-300">Sample Demonstration (Not Live AI)</span>
-            )}
+      {/* Risk Classification & Indicative Score */}
+      <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-center">
+        <div className="sm:col-span-8 flex items-start gap-4 min-w-0">
+          <div className={`mt-0.5 shrink-0 ${riskStyle.iconColor}`}>
+            <RiskIcon className="h-7 w-7" aria-hidden="true" />
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-            <div className="md:col-span-8 flex items-start gap-3.5 min-w-0">
-              <RiskIcon
-                className={`w-8 h-8 ${riskStyle.iconColor} shrink-0 mt-0.5`}
-                aria-hidden="true"
-              />
-              <div className="min-w-0 space-y-1.5">
-                <h2
-                  id="analysis-result-heading"
-                  ref={headingRef}
-                  tabIndex={-1}
-                  className={`text-2xl sm:text-3xl font-semibold tracking-tight focus:outline-none ${riskStyle.verdictColor}`}
-                >
-                  {cleanDisplayText(analysis.risk_level)}
-                </h2>
-                <p className="text-sm sm:text-base text-slate-300 break-words">
-                  Detected Pattern:{' '}
-                  <span className="font-semibold text-slate-100">{scamCategoryText}</span>
-                </p>
-              </div>
-            </div>
-
-            {/* Indicative Risk Meter */}
-            <div className="md:col-span-4 rounded-xl bg-[#07090F]/80 border border-slate-800/90 p-4 space-y-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                  Risk Indicator
-                </span>
-                <span className="font-mono text-lg font-semibold text-slate-100">
-                  {score}
-                  <span className="text-xs text-slate-400"> / 100</span>
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label="Indicative risk score"
-                aria-valuenow={score}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="w-full h-2 bg-slate-800 rounded-full overflow-hidden"
-              >
-                <div
-                  className={`h-full ${riskStyle.barClass} transition-all duration-300`}
-                  style={{ width: `${score}%` }}
-                />
-              </div>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Indicative guide only, not a guarantee or probability.
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h2
+              id="analysis-result-heading"
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-2xl font-semibold text-slate-50 focus:outline-none break-words"
+            >
+              {riskHeading}
+            </h2>
+            <p className="mt-1 text-sm text-slate-400 break-words">{scamCategory}</p>
           </div>
         </div>
 
-        {/* Executive Summary & Recommended Actions */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-          <div className="lg:col-span-5 space-y-2.5">
-            <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400">
-              Plain-Language Assessment
-            </h3>
-            <p className="text-base text-slate-100 leading-relaxed break-words">{summaryText}</p>
+        <div className="sm:col-span-4">
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="text-slate-400">Indicative risk score</span>
+            <span className="text-lg font-semibold text-slate-100">
+              {score}
+              <span className="text-xs font-normal text-slate-500"> / 100</span>
+            </span>
           </div>
+          <div
+            role="progressbar"
+            aria-label="Indicative risk score"
+            aria-valuenow={score}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800"
+          >
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${riskStyle.barClass}`}
+              style={{ width: `${score}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Indicative guide only, not a calibrated probability.
+          </p>
+        </div>
+      </div>
 
-          <div className="lg:col-span-7 rounded-xl bg-[#090D16] border border-slate-800/90 p-5 space-y-3.5">
-            <h3 className="text-sm font-mono uppercase tracking-wider text-amber-400">
-              Recommended Next Steps
-            </h3>
-            {recommendedActions.length > 0 ? (
-              <ol className="space-y-3 text-sm sm:text-base text-slate-100 leading-relaxed">
-                {recommendedActions.map((action, idx) => (
-                  <li key={idx} className="flex items-start gap-3">
-                    <span className="font-mono text-xs font-semibold text-amber-400 pt-1 shrink-0">
-                      {String(idx + 1).padStart(2, '0')}
+      {/* Plain-Language Summary */}
+      {summaryText && (
+        <p className="mt-6 text-sm sm:text-base text-slate-200 leading-relaxed break-words">
+          {summaryText}
+        </p>
+      )}
+
+      {/* Recommended Next Steps */}
+      <div className="mt-8 border-l-2 border-amber-500 pl-5 py-1">
+        <h3 className="text-sm font-semibold text-slate-100">What to do next</h3>
+        {recommendedActions.length > 0 ? (
+          <ul className="mt-3 space-y-2.5">
+            {recommendedActions.map((step, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-sm text-slate-300">
+                <Check className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" aria-hidden="true" />
+                <span className="min-w-0 break-words">{step}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-slate-300">
+            Verify any request independently through an official channel before taking action.
+          </p>
+        )}
+      </div>
+
+      {/* Verbatim Verified Suspicious Phrases */}
+      <div className="mt-8">
+        <h3 className="text-sm font-semibold text-slate-100">
+          Exact phrases matched in your input ({suspiciousPhrases.length})
+        </h3>
+        {suspiciousPhrases.length > 0 ? (
+          <div className="mt-3 space-y-2.5">
+            {suspiciousPhrases.map((item, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-slate-800 bg-[#0E131B] p-3.5 space-y-1.5 min-w-0"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <span className="rounded-md border border-amber-500/35 bg-[#080B10] px-2.5 py-1 font-mono text-xs text-amber-300 break-all max-w-full">
+                    “{cleanDisplayText(item.phrase)}”
+                  </span>
+                  {item.verified_in_input && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 shrink-0">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>Verified verbatim</span>
                     </span>
-                    <span className="min-w-0 break-words">{action}</span>
+                  )}
+                </div>
+                <p className="text-xs font-medium text-slate-300 break-words">
+                  {cleanDisplayText(item.indicator)}
+                </p>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed break-words">
+                  {cleanDisplayText(item.reason)}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-slate-400">
+            No verbatim suspicious phrases were flagged in your input.
+          </p>
+        )}
+      </div>
+
+      {/* Details on Demand Accordions */}
+      <div className="mt-8 border-t border-slate-800 pt-2">
+        <AccordionItem
+          title="Observed evidence"
+          subtitle="Warning signs and concrete patterns found directly in the submitted text"
+          controlsId="accordion-observed-evidence"
+          isOpen={openAccordions.evidence}
+          onToggle={() => toggleAccordion('evidence')}
+        >
+          <div className="space-y-3 text-sm">
+            {analysis.explanations?.observed_evidence && (
+              <p className="text-slate-200 break-words">
+                {cleanDisplayText(analysis.explanations.observed_evidence)}
+              </p>
+            )}
+            {warningSigns.length > 0 ? (
+              <ul className="list-disc pl-5 space-y-2">
+                {warningSigns.map((sign, idx) => (
+                  <li key={idx} className="break-words">
+                    {sign}
                   </li>
                 ))}
-              </ol>
+              </ul>
             ) : (
-              <p className="text-sm text-slate-300">
-                Verify any request independently through an official channel before taking action.
-              </p>
+              <p className="text-slate-400">No obvious warning signs were flagged in this text.</p>
             )}
           </div>
-        </div>
+        </AccordionItem>
 
-        {/* Detected Warning Signs */}
-        <div className="space-y-3 border-t border-slate-800/80 pt-6">
-          <h3 className="text-sm font-mono uppercase tracking-wider text-slate-300">
-            Detected Warning Signs ({warningSigns.length})
-          </h3>
-          {warningSigns.length > 0 ? (
-            <ul className="divide-y divide-slate-800/70 border-y border-slate-800/70">
-              {warningSigns.map((sign, idx) => (
-                <li
-                  key={idx}
-                  className="py-3 flex items-start gap-3 text-sm sm:text-base text-slate-200"
-                >
-                  <AlertTriangle
-                    className="w-4 h-4 text-amber-400 shrink-0 mt-1"
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 break-words">{sign}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-slate-400">
-              No obvious warning signs were flagged in this text.
-            </p>
-          )}
-        </div>
-
-        {/* Expandable Section 1: Verbatim Suspicious Phrases */}
-        <div className="border-t border-slate-800/80 pt-5">
-          <button
-            type="button"
-            onClick={() => setShowPhrases((prev) => !prev)}
-            aria-expanded={showPhrases}
-            aria-controls="suspicious-phrases-panel"
-            className="w-full flex items-center justify-between gap-3 py-1 text-left font-semibold text-slate-100 hover:text-amber-300 transition-colors"
+        {analysis.explanations?.ai_inference && (
+          <AccordionItem
+            title="Pattern interpretation"
+            subtitle="How these signals typically operate in social-engineering attempts"
+            controlsId="accordion-pattern-interpretation"
+            isOpen={openAccordions.inference}
+            onToggle={() => toggleAccordion('inference')}
           >
-            <span>Suspicious Phrases Found in Your Input ({suspiciousPhrases.length})</span>
-            {showPhrases ? (
-              <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
-            )}
-          </button>
+            <p className="text-sm break-words">
+              {cleanDisplayText(analysis.explanations.ai_inference)}
+            </p>
+          </AccordionItem>
+        )}
 
-          {showPhrases && (
-            <div id="suspicious-phrases-panel" className="mt-4 space-y-3">
-              {suspiciousPhrases.length > 0 ? (
-                suspiciousPhrases.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl border border-slate-800/90 bg-[#090D16] space-y-2 min-w-0"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-                      <span className="font-mono text-xs sm:text-sm font-medium bg-amber-500/10 text-amber-200 px-2.5 py-1 rounded-md border border-amber-500/30 break-all max-w-full">
-                        “{cleanDisplayText(item.phrase)}”
-                      </span>
-                      {item.verified_in_input && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300 shrink-0">
-                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                          <span>Verified verbatim</span>
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs font-mono uppercase tracking-wider text-slate-400 break-words">
-                      Indicator: {cleanDisplayText(item.indicator)}
-                    </p>
-                    <p className="text-sm text-slate-300 leading-relaxed break-words">
-                      {cleanDisplayText(item.reason)}
-                    </p>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-slate-400">
-                  No verbatim suspicious phrases were flagged.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Expandable Section 2: Evidence, AI Inference & Uncertainty */}
-        {analysis.explanations && (
-          <div className="border-t border-slate-800/80 pt-5">
-            <button
-              type="button"
-              onClick={() => setShowReasoning((prev) => !prev)}
-              aria-expanded={showReasoning}
-              aria-controls="reasoning-details-panel"
-              className="w-full flex items-center justify-between gap-3 py-1 text-left font-semibold text-slate-100 hover:text-amber-300 transition-colors"
-            >
-              <span>Evidence, AI Inference &amp; Limitations</span>
-              {showReasoning ? (
-                <ChevronUp className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-5 h-5 text-slate-400 shrink-0" aria-hidden="true" />
-              )}
-            </button>
-
-            {showReasoning && (
-              <div
-                id="reasoning-details-panel"
-                className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3"
-              >
-                <div className="p-4 rounded-xl bg-[#090D16] border border-slate-800/90 space-y-1.5 min-w-0">
-                  <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                    Observed Evidence
-                  </h4>
-                  <p className="text-sm text-slate-200 leading-relaxed break-words">
-                    {cleanDisplayText(analysis.explanations.observed_evidence)}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-[#090D16] border border-slate-800/90 space-y-1.5 min-w-0">
-                  <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                    AI Inference
-                  </h4>
-                  <p className="text-sm text-slate-200 leading-relaxed break-words">
-                    {cleanDisplayText(analysis.explanations.ai_inference)}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-[#090D16] border border-amber-500/35 space-y-1.5 min-w-0">
-                  <h4 className="text-xs font-mono uppercase tracking-wider text-amber-400">
-                    Uncertainty Note
-                  </h4>
-                  <p className="text-sm text-slate-200 leading-relaxed break-words">
-                    {cleanDisplayText(analysis.explanations.uncertainty_note)}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+        {analysis.explanations?.uncertainty_note && (
+          <AccordionItem
+            title="Uncertainty & limitations"
+            subtitle="What this inspection cannot verify on its own"
+            controlsId="accordion-uncertainty-limitations"
+            isOpen={openAccordions.limitations}
+            onToggle={() => toggleAccordion('limitations')}
+          >
+            <p className="text-sm text-slate-400 break-words">
+              {cleanDisplayText(analysis.explanations.uncertainty_note)}
+            </p>
+          </AccordionItem>
         )}
       </div>
     </section>

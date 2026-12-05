@@ -4,9 +4,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#07090F',
-        surface: '#0E1422',
-        elevated: '#141D30',
+        canvas: '#080B10',
+        surface: '#0E131B',
+        elevated: '#141B26',
       },
     },
   },

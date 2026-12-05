@@ -20,6 +20,16 @@ export function inspectUrlLocally(rawInput) {
     const hasHttpOnly = parsed.protocol === 'http:';
     const hasManySubdomains = parts.length >= 4;
 
+    let registrableDomain = host;
+    let subdomains = 'None';
+    if (!isIp && parts.length >= 2) {
+      const lastTwo = parts.slice(-2).join('.');
+      const isCompoundTld = /^(co|gov|org|net|ac|edu)\.[a-z]{2}$/.test(lastTwo) && parts.length >= 3;
+      const domainCount = isCompoundTld ? 3 : 2;
+      registrableDomain = parts.slice(-domainCount).join('.');
+      subdomains = parts.length > domainCount ? parts.slice(0, -domainCount).join('.') : 'None';
+    }
+
     const flags = [];
     if (hasHttpOnly) flags.push('Uses unencrypted HTTP instead of HTTPS');
     if (isIp) flags.push('Uses a raw IP address instead of a domain name');
@@ -29,9 +39,11 @@ export function inspectUrlLocally(rawInput) {
 
     return {
       valid: true,
-      protocol: parsed.protocol.replace(':', ''),
+      protocol: parsed.protocol.replace(':', '').toUpperCase(),
       hostname: host,
-      path: parsed.pathname + parsed.search,
+      subdomains,
+      registrableDomain,
+      path: `${parsed.pathname}${parsed.search}` || '/',
       tld,
       flags,
     };

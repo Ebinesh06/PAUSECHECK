@@ -13,7 +13,7 @@ function resolveViewFromLocation() {
     return '404';
   }
   const hash = (window.location.hash || '').replace(/^#\/?/, '').toLowerCase();
-  if (!hash || hash === 'home') return 'home';
+  if (!hash || hash === 'home' || hash === 'how-it-works') return 'home';
   if (hash === 'check' || hash === 'how') return hash;
   return '404';
 }
@@ -69,9 +69,15 @@ export default function App() {
   }, []);
 
   const handleSelectCategory = useCallback(
-    (catId) => {
+    (catId, preset = null) => {
       const cat = CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
-      if (cat.id !== selectedCategory) {
+      if (preset) {
+        setSelectedCategory(cat.id);
+        setInputText(preset.content);
+        setMetadataValue(preset.metadata);
+        setErrorMessage('');
+        setResultPayload(null);
+      } else if (cat.id !== selectedCategory) {
         setSelectedCategory(cat.id);
         setMetadataValue(cat.metadataOptions[0]);
         setInputText('');
@@ -84,22 +90,20 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090F] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080B10] text-slate-200 selection:bg-amber-500/30 selection:text-amber-200">
       <Header
         activeView={activeView}
+        selectedCategory={selectedCategory}
         onNavigate={navigateTo}
+        onSelectCategory={handleSelectCategory}
         largeText={largeText}
         onToggleLargeText={() => setLargeText((prev) => !prev)}
       />
 
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 focus:outline-none"
-      >
+      <main id="main-content" tabIndex={-1} className="flex-1 w-full focus:outline-none">
         {activeView === 'home' && (
           <HomeView
-            onStartCheck={() => navigateTo('check')}
+            onStartCheck={() => handleSelectCategory(selectedCategory)}
             onSelectCategory={handleSelectCategory}
           />
         )}
@@ -119,12 +123,14 @@ export default function App() {
           />
         )}
 
-        {activeView === 'how' && <HowItWorksView onStartCheck={() => navigateTo('check')} />}
+        {activeView === 'how' && (
+          <HowItWorksView onStartCheck={() => handleSelectCategory(selectedCategory)} />
+        )}
 
         {activeView === '404' && <NotFoundView onGoHome={() => navigateTo('home')} />}
       </main>
 
-      <Footer onNavigate={navigateTo} />
+      <Footer onNavigate={navigateTo} onSelectCategory={handleSelectCategory} />
     </div>
   );
 }

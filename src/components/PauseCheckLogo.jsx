@@ -1,22 +1,20 @@
 import React from 'react';
 
-export default function PauseCheckLogo({ className = 'w-9 h-9' }) {
+export default function PauseCheckLogo({ className = 'h-5 w-5' }) {
   return (
     <svg
-      viewBox="0 0 40 40"
+      viewBox="0 0 24 24"
       fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       className={className}
       aria-hidden="true"
     >
-      <path
-        d="M20 3L6 9V19.5C6 28.4 11.9 35.8 20 38C28.1 35.8 34 28.4 34 19.5V9L20 3Z"
-        fill="#121927"
-        stroke="#F59E0B"
-        strokeWidth="2.2"
-      />
-      <rect x="14.5" y="13.5" width="4" height="13" rx="1.5" fill="#F59E0B" />
-      <rect x="21.5" y="13.5" width="4" height="13" rx="1.5" fill="#F59E0B" />
+      <path d="M12 2.5L4.5 5.8v5.7c0 5 3.2 9.4 7.5 10.5 4.3-1.1 7.5-5.5 7.5-10.5V5.8L12 2.5z" />
+      <line x1="10" y1="9" x2="10" y2="15" />
+      <line x1="14" y1="9" x2="14" y2="15" />
     </svg>
   );
 }
